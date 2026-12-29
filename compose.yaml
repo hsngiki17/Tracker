@@ -1,0 +1,29 @@
+# Runs the API and PostgreSQL together:  docker compose up --build
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-localdev}   # localdev is only for your own computer
+      POSTGRES_DB: tracker
+    volumes:
+      - db-data:/var/lib/postgresql/data     # Keep the database between restarts
+    healthcheck:                             # "Ready?" check, repeated until PostgreSQL answers
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      retries: 15
+      start_period: 2m                       # The very first start is slow: don't count failures yet
+
+  api:
+    build: .                                 # Build the image from the Dockerfile in this folder
+    environment:
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-localdev}@db:5432/tracker
+      DEVICE_IDS: ${DEVICE_IDS:-test-phone}   # The devices we know, separated by commas
+    ports:
+      - "8002:8000"                          # Your computer's port 8002 -> the container's port 8000
+    depends_on:
+      db:
+        condition: service_healthy           # Start the API only once the database is ready
+
+volumes:
+  db-data:

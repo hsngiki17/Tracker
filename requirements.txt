@@ -1,0 +1,2 @@
+fastapi[standard]>=0.115       # The API, plus the server that runs it
+psycopg[binary,pool]>=3.2      # Talks to PostgreSQL
