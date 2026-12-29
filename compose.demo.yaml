@@ -47,7 +47,7 @@ services:
       GF_AUTH_GITHUB_ENABLED: "true"         # The owner signs in through GitHub (OAuth 2.0) and becomes admin
       GF_AUTH_GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
       GF_AUTH_GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
-      GF_AUTH_GITHUB_SCOPES: user:email
+      GF_AUTH_GITHUB_SCOPES: user:email,read:org   # Grafana also reads the list of teams
       GF_AUTH_GITHUB_ROLE_ATTRIBUTE_PATH: "login == 'hsngiki17' && 'Admin' || 'No role'"
       GF_AUTH_GITHUB_ROLE_ATTRIBUTE_STRICT: "true"   # Anyone else is refused
     ports:
