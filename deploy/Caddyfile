@@ -2,8 +2,23 @@
 import spatial.caddy
 
 {$TRACKER_DOMAIN} {
-    request_body {
-        max_size 10KB
+    # The phone sends its messages to the main address
+    @phone {
+        method POST
+        path /
     }
-    reverse_proxy tracker:8000
+    handle @phone {
+        request_body {
+            max_size 10KB
+        }
+        reverse_proxy tracker:8000
+    }
+    handle /health {
+        reverse_proxy tracker:8000
+    }
+
+    # Everything else is the dashboard
+    handle {
+        reverse_proxy grafana:3000
+    }
 }

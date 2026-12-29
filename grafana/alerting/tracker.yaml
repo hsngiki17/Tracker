@@ -1,0 +1,28 @@
+# One alert: a truck has been silent for more than 5 minutes. Checked every minute.
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: Tracker
+    folder: Tracker
+    interval: 1m
+    rules:
+      - uid: truck-silent
+        title: Truck silent
+        condition: silent
+        data:
+          - refId: silent
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: tracker
+            model:
+              refId: silent
+              format: table
+              rawSql: >-
+                SELECT names.device, count(causes.device) AS silent
+                FROM (SELECT DISTINCT device FROM messages) names
+                LEFT JOIN causes ON causes.device = names.device AND causes.ended IS NULL
+                GROUP BY names.device
+        noDataState: Alerting                # No answer from the database is a problem too
+        execErrState: Alerting
+        for: 0s
+        annotations:
+          summary: "{{ $labels.device }} has been silent for more than 5 minutes"

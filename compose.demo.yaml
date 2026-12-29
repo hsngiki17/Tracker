@@ -36,5 +36,29 @@ services:
       - demo
     restart: unless-stopped
 
+  grafana:                                   # The dashboard: http://localhost:3000
+    image: grafana/grafana:13.4.1
+    environment:
+      GF_SERVER_ROOT_URL: ${GRAFANA_URL:-http://localhost:3000}
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/provisioning/dashboards/tracker.json
+      GF_AUTH_ANONYMOUS_ENABLED: "true"      # Everyone can look, nobody can change anything
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"     # No passwords at all, so not the well-known admin/admin either
+      GF_AUTH_BASIC_ENABLED: "false"
+      GF_AUTH_GITHUB_ENABLED: "true"         # The owner signs in through GitHub (OAuth 2.0) and becomes admin
+      GF_AUTH_GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GF_AUTH_GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+      GF_AUTH_GITHUB_SCOPES: user:email
+      GF_AUTH_GITHUB_ROLE_ATTRIBUTE_PATH: "login == 'hsngiki17' && 'Admin' || 'No role'"
+      GF_AUTH_GITHUB_ROLE_ATTRIBUTE_STRICT: "true"   # Anyone else is refused
+    ports:
+      - "127.0.0.1:3000:3000"                # From this computer only; on the server, Caddy is the way in
+    volumes:
+      - ./grafana:/etc/grafana/provisioning:ro   # Data source, dashboard and alert, all as files
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - demo
+    restart: unless-stopped
+
 volumes:
   demo-data:
+  grafana-data:
