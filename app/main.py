@@ -19,10 +19,11 @@ pool = ConnectionPool(os.environ["DATABASE_URL"], open=False)   # Open connectio
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """At the start: connect to the database and create the tables."""
+    """At the start: connect to the database, then create the tables and the view."""
     pool.open(wait=True)
     with pool.connection() as db:
-        db.execute(Path(__file__).with_name("schema.sql").read_text())
+        for name in ("schema.sql", "silences.sql"):
+            db.execute(Path(__file__).with_name(name).read_text())
     yield
     pool.close()
 
