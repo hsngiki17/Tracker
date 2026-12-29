@@ -1,0 +1,17 @@
+# Tracker shares its server with Spatial, whose Caddy already owns ports 80 and 443.
+# This adds Tracker to that Caddy. In Spatial's .env on the server:
+#   COMPOSE_FILE=compose.yaml:compose.prod.yaml:../Tracker/deploy/caddy.yaml
+#   TRACKER_DOMAIN=...
+services:
+  caddy:
+    environment:
+      TRACKER_DOMAIN: ${TRACKER_DOMAIN:?Set it in .env}
+    volumes:                                 # Paths start from Spatial's folder
+      - ./Caddyfile:/etc/caddy/spatial.caddy:ro
+      - ../Tracker/deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+    networks: [default, tracker]             # Can reach both projects
+
+networks:
+  tracker:
+    name: tracker_default                    # Made by Tracker's own compose.yaml
+    external: true

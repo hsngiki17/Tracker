@@ -14,7 +14,7 @@ services:
       retries: 15
       start_period: 2m                       # The very first start is slow: don't count failures yet
 
-  api:
+  tracker:
     build: .                                 # Build the image from the Dockerfile in this folder
     environment:
       DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-localdev}@db:5432/tracker

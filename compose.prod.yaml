@@ -1,0 +1,13 @@
+# Extra settings for the public server, on top of compose.yaml.
+# The secrets come from .env on the server (see .env.example).
+services:
+  db:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set it in .env}   # Refuse to start with the local password
+    restart: unless-stopped                  # Start again after a crash or a reboot
+
+  tracker:
+    environment:
+      DEVICE_IDS: ${DEVICE_IDS:?Set it in .env}
+    ports: !reset []                         # Not reachable from outside: only through Caddy
+    restart: unless-stopped

@@ -1,0 +1,9 @@
+# Both sites on this server. Caddy gets an HTTPS certificate for each address by itself.
+import spatial.caddy
+
+{$TRACKER_DOMAIN} {
+    request_body {
+        max_size 10KB
+    }
+    reverse_proxy tracker:8000
+}
