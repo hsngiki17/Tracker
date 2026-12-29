@@ -1,0 +1,6 @@
+# Load the dashboard from its file, so it is under version control like the code.
+apiVersion: 1
+providers:
+  - name: Tracker
+    options:
+      path: /etc/grafana/provisioning/dashboards

@@ -1,0 +1,142 @@
+{
+  "uid": "tracker",
+  "title": "Tracker",
+  "editable": false,
+  "refresh": "1m",
+  "time": {"from": "now-3h", "to": "now"},
+  "timezone": "browser",
+  "schemaVersion": 42,
+  "panels": [
+    {
+      "id": 1,
+      "title": "",
+      "type": "text",
+      "gridPos": {"x": 0, "y": 0, "w": 24, "h": 2},
+      "options": {
+        "mode": "markdown",
+        "content": "**A tracker went silent. Why?** Five **simulated** trucks send a message every minute. Every hour, four of them fail, each in its own way. SQL finds each silence and names the likely cause. [Code on GitHub](https://github.com/hsngiki17/Tracker)"
+      }
+    },
+    {
+      "id": 2,
+      "title": "What each truck was doing",
+      "type": "state-timeline",
+      "gridPos": {"x": 0, "y": 2, "w": 24, "h": 8},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "tracker"},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "grafana-postgresql-datasource", "uid": "tracker"},
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT minute AS time, trucks.device, COALESCE(cause, 'Sending') AS status\nFROM generate_series(date_trunc('minute', $__timeFrom()::timestamptz), $__timeTo()::timestamptz, INTERVAL '1 minute') AS minute\nCROSS JOIN (SELECT device, min(received_at) AS first_message FROM messages GROUP BY device) trucks\nLEFT JOIN causes ON causes.device = trucks.device AND minute >= started AND minute < COALESCE(ended, now())\nWHERE minute >= first_message\nORDER BY minute, device"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "partitionByValues",
+          "options": {"fields": ["device"], "keepFields": false, "naming": {"asLabels": true}}
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "displayName": "${__field.labels.device}",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "Sending": {"color": "green", "index": 0},
+                "No connection": {"color": "orange", "index": 1},
+                "Phone off or app stopped": {"color": "purple", "index": 2},
+                "Battery empty": {"color": "yellow", "index": 3},
+                "Wrong device ID": {"color": "blue", "index": 4},
+                "Our server was down": {"color": "red", "index": 5},
+                "Not known yet": {"color": "text", "index": 6}
+              }
+            }
+          ],
+          "custom": {"fillOpacity": 80, "lineWidth": 0}
+        },
+        "overrides": []
+      },
+      "options": {
+        "mergeValues": true,
+        "showValue": "never",
+        "rowHeight": 0.8,
+        "legend": {"showLegend": true, "displayMode": "list", "placement": "bottom"}
+      }
+    },
+    {
+      "id": 3,
+      "title": "Silences, newest first",
+      "type": "table",
+      "gridPos": {"x": 0, "y": 10, "w": 24, "h": 9},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "tracker"},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "grafana-postgresql-datasource", "uid": "tracker"},
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT device AS \"Truck\", started AS \"Silent from\", ended AS \"Until\", round(extract(epoch FROM lasted) / 60) AS \"Minutes\", cause AS \"Likely cause\", ask AS \"Ask the customer\"\nFROM causes\nWHERE $__timeFilter(started)\nORDER BY started DESC"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {"id": "byName", "options": "Likely cause"},
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "Sending": {"color": "green", "index": 0},
+                      "No connection": {"color": "orange", "index": 1},
+                      "Phone off or app stopped": {"color": "purple", "index": 2},
+                      "Battery empty": {"color": "yellow", "index": 3},
+                      "Wrong device ID": {"color": "blue", "index": 4},
+                      "Our server was down": {"color": "red", "index": 5},
+                      "Not known yet": {"color": "text", "index": 6}
+                    }
+                  }
+                ]
+              },
+              {"id": "custom.cellOptions", "value": {"type": "color-text"}},
+              {"id": "custom.width", "value": 190}
+            ]
+          },
+          {"matcher": {"id": "byName", "options": "Truck"}, "properties": [{"id": "custom.width", "value": 80}]},
+          {"matcher": {"id": "byName", "options": "Minutes"}, "properties": [{"id": "custom.width", "value": 80}]},
+          {
+            "matcher": {"id": "byRegexp", "options": "Silent from|Until"},
+            "properties": [{"id": "unit", "value": "time:HH:mm"}, {"id": "custom.width", "value": 100}]
+          }
+        ]
+      },
+      "options": {"cellHeight": "sm"}
+    },
+    {
+      "id": 4,
+      "title": "Battery",
+      "type": "timeseries",
+      "gridPos": {"x": 0, "y": 19, "w": 24, "h": 7},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "tracker"},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "grafana-postgresql-datasource", "uid": "tracker"},
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT received_at AS time, device AS metric, battery AS \"value\"\nFROM messages\nWHERE $__timeFilter(received_at)\nORDER BY received_at"
+        }
+      ],
+      "fieldConfig": {"defaults": {"unit": "percent", "min": 0, "max": 100, "custom": {"insertNulls": 300000}}, "overrides": []}
+    }
+  ]
+}

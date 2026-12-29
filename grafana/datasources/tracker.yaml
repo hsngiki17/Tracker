@@ -1,0 +1,14 @@
+# Where the dashboard reads: only the simulated trucks, with a login that can't change anything.
+apiVersion: 1
+datasources:
+  - name: Tracker
+    uid: tracker
+    type: grafana-postgresql-datasource
+    url: demo-db:5432
+    user: grafana
+    jsonData:
+      database: tracker
+      sslmode: disable                       # The traffic stays inside Docker's own network
+      postgresVersion: 1500
+    secureJsonData:
+      password: read-only-demo               # Set in deploy/demo-db.sql
